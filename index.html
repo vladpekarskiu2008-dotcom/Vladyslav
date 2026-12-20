@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorkBalance</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#0f172a;color:#fff;margin:0;padding:20px}
+main{max-width:480px;margin:auto}
+h1{color:#4ade80}
+p{color:#94a3b8}
+section{background:#1e293b;padding:20px;border-radius:20px;margin-bottom:16px}
+label{display:block;margin:12px 0 6px}
+input,select,button{width:100%;padding:13px;border:0;border-radius:10px;font-size:16px}
+input,select{background:#334155;color:white}
+button{background:#4ade80;color:#052e16;font-weight:bold;margin-top:14px}
+strong{color:#4ade80;font-size:28px}
+li{margin:10px 0}
+body.light{background:#f1f5f9;color:#0f172a}
+body.light section{background:white}
+body.light input,body.light select{background:#e2e8f0;color:#0f172a}
+</style>
+</head>
+<body>
+<main>
+<h1>WorkBalance</h1>
+<p>Працюй. Плануй. Накопичуй.</p>
+<button onclick="document.body.classList.toggle('light')">Змінити тему</button>
+<br><br>
+<section>
+<h2>Калькулятор зарплати</h2>
+<label>Ставка після податків (Kč/год)</label>
+<input id="rate" type="number" min="0" value="150">
+<label>Годин на день</label>
+<input id="hours" type="number" min="0" max="24" value="11">
+<label>Робочих днів</label>
+<input id="days" type="number" min="0" max="31" value="20">
+<label>Житло (Kč)</label>
+<input id="rent" type="number" min="0" value="5000">
+<label>Харчування (Kč)</label>
+<input id="food" type="number" min="0" value="3000">
+<label>Інші витрати (Kč)</label>
+<input id="other" type="number" min="0" value="2000">
+<button onclick="calc()">Розрахувати</button>
+<p>Місячний дохід</p>
+<strong id="income"></strong>
+<p>Місячні накопичення</p>
+<strong id="balance"></strong>
+</section>
+<section>
+<h2>Моя фінансова ціль</h2>
+<label>Необхідна сума (Kč)</label>
+<input id="goal" type="number" min="0" value="100000">
+<button onclick="calc()">Розрахувати термін</button>
+<p id="months"></p>
+</section>
+<section>
+<h2>Мої фінанси</h2>
+<input id="description" placeholder="Назва операції">
+<br><br>
+<input id="amount" type="number" min="0" placeholder="Сума в Kč">
+<br><br>
+<select id="type">
+<option value="-1">Витрата</option>
+<option value="1">Дохід</option>
+</select>
+<button onclick="add()">Додати операцію</button>
+<p>Баланс журналу</p>
+<strong id="total"></strong>
+<ul id="history"></ul>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const num=id=>Math.max(0,Number(el(id).value)||0);
+const money=n=>n.toLocaleString('uk-UA')+' Kč';
+function calc(){
+let income=num('rate')*Math.min(24,num('hours'))*Math.min(31,num('days'));
+let balance=income-num('rent')-num('food')-num('other');
+el('income').textContent=money(income);
+el('balance').textContent=money(balance);
+el('months').textContent=balance>0?
+'Термін: '+Math.ceil(num('goal')/balance)+' міс.':
+'Недостатньо накопичень';
+}
+let records=[];
+try{records=JSON.parse(localStorage.getItem('wb')||'[]')}catch(e){}
+function add(){
+let name=el('description').value.trim();
+let amount=num('amount');
+if(!name||!amount)return;
+records.push({name,value:amount*Number(el('type').value)});
+el('description').value='';
+el('amount').value='';
+save();
+}
+function save(){
+try{localStorage.setItem('wb',JSON.stringify(records))}catch(e){}
+render();
+}
+function render(){
+el('total').textContent=money(records.reduce((s,r)=>s+r.value,0));
+el('history').replaceChildren();
+records.forEach((r,i)=>{
+let li=document.createElement('li');
+li.textContent=r.name+': '+money(r.value);
+let b=document.createElement('button');
+b.textContent='Видалити';
+b.onclick=()=>{records.splice(i,1);save()};
+li.appendChild(b);
+el('history').appendChild(li);
+});
+}
+calc();
+render();
+</script>
+</body>
+</html>
